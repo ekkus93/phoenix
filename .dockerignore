@@ -19,6 +19,9 @@ packages/ota/data
 # service, not deployment state. The two host data roots above are ignored in
 # full, while these patterns catch common state files in other locations.
 **/data/*.json
+# ...except the data service's own manifest: without it the workspace is not
+# linked and its dependencies (htmlparser2) are never installed.
+!packages/data/package.json
 **/data/*.db
 **/data/*.sqlite
 **/data/*.sqlite3
