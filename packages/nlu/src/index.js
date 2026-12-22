@@ -23,6 +23,7 @@ import { decideCommand, getDecisionClient } from './decisionLayer.js';
 import { mediaPlayRequest } from './mediaPlay.js';
 import { observeParserRoute } from './parserBoundary.js';
 import { questionShapeFallback } from './questionShapeFallback.js';
+import { videoRequestAsQuestion } from './videoRequestRoute.js';
 
 /**
  * Parse an utterance into an NLUResult, mirroring the reference
@@ -161,6 +162,10 @@ export function start(port = Number(process.env.PORT) || DefaultPort.nlu) {
         }
         const media = mediaPlayRequest(body.data);
         if (media) return message(ResponseType.NLU, media);
+        // Opt-in (ETCO_parser_videoRequestsAsQuestions): without a video player skill
+        // on the robot, send an explicit video request to the answer handler.
+        const video = videoRequestAsQuestion(body.data);
+        if (video) return message(ResponseType.NLU, video);
         const parsed = await parseRequestDetailedAsync(body.data);
         // A live-era `external` request has its own Dialogflow attachment
         // contract, including its deliberately preserved error boundary.  It
