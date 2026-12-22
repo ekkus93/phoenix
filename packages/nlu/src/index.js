@@ -24,6 +24,7 @@ import { mediaPlayRequest } from './mediaPlay.js';
 import { observeParserRoute } from './parserBoundary.js';
 import { questionShapeFallback } from './questionShapeFallback.js';
 import { videoRequestAsQuestion } from './videoRequestRoute.js';
+import { conversationRecallAsQuestion } from './conversationRecallRoute.js';
 
 /**
  * Parse an utterance into an NLUResult, mirroring the reference
@@ -166,6 +167,10 @@ export function start(port = Number(process.env.PORT) || DefaultPort.nlu) {
         // on the robot, send an explicit video request to the answer handler.
         const video = videoRequestAsQuestion(body.data);
         if (video) return message(ResponseType.NLU, video);
+        // Opt-in (ETCO_parser_conversationRecallAsQuestions): a question about what
+        // was said earlier goes to the answer handler, which keeps the conversation.
+        const recall = conversationRecallAsQuestion(body.data);
+        if (recall) return message(ResponseType.NLU, recall);
         const parsed = await parseRequestDetailedAsync(body.data);
         // A live-era `external` request has its own Dialogflow attachment
         // contract, including its deliberately preserved error boundary.  It
