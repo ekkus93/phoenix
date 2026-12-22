@@ -80,7 +80,7 @@ which is loaded automatically by every service and launcher.
 
 | Setting | What it does |
 |---|---|
-| `PARAKEET_URL` | Address of a Parakeet ASR server (`POST /transcribe`). Speech is only transcribed when this is reachable; the built-in default points at `192.168.1.252:6972`. |
+| `PARAKEET_URL` | Address of a Parakeet ASR server (`POST /transcribe`). Speech is only transcribed when this is reachable; the built-in default points at `192.168.1.252:6972`. A host without a GPU can run the CPU-only fallback described in [services/parakeet-asr/README.md](services/parakeet-asr/README.md). |
 | `LLM_URL`, `LLM_MODEL` | OpenAI-compatible endpoint (for example LM Studio) used by the answer skill and as the parser's fallback. |
 | `LAYA_URL`, `LAYA_TOKEN`, `LAYA_ENABLED` | Optional private Laya intent fallback. It is disabled by default, requires an authenticated LAN/VPN endpoint, and initially accepts only entityless intents. See [Laya deployment](docs/LAYA-INTENT.md). |
 | `ETCO_parser_decisionEngine`, `OPENROUTER_API_KEY` | Optional decision layer: Jev (through OpenRouter, with Phoenix's one OpenRouter key) maps other ways of saying a command, such as "what day is it today", onto the command. Off by default; sends the text of reviewed turns to OpenRouter. See [decision layer](docs/DECISION-LAYER.md). |
@@ -151,10 +151,15 @@ error codes) live in `packages/contracts`.
 
 ```bash
 npm test                     # unit tests + parity checklist check + strict production gate
-npm run test:unit            # unit tests only
+npm run test:unit            # unit tests only, three test files at a time
+npm run lint                 # ESLint: errors fail, warnings are existing cleanup items
 npm run parity:status        # tracked work and the next ready item
 node scripts/verify-compose-contract.mjs   # health + wire checks against a running stack
 ```
+
+Tests load `./.env` like every service does. If the checkout has a real `.env`, run them with
+`PHOENIX_ENV_FILE=/dev/null` (for example `PHOENIX_ENV_FILE=/dev/null npm test`); otherwise a
+configured `CLASSIC_PUBLIC_URL` makes the upload-then-fetch tests in `packages/classic` fail.
 
 `npm run harness` runs the original-versus-Phoenix wire comparison for anyone working on
 compatibility; see [packages/harness/README.md](packages/harness/README.md).
