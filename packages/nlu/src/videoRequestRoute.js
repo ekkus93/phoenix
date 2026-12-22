@@ -9,6 +9,11 @@
 // deployment's answer handler, which can hand it to a media service of its own.
 // It runs after the JiboTube check, so a robot with JiboTube keeps that path.
 //
+// The same setting covers the bare playback words a person says to a video that is
+// already showing ("play", "resume", "pause", "keep going"). The grammar has no
+// parse for them on a global turn, so the robot would say it does not understand;
+// as a general question the answer handler can acknowledge them instead.
+//
 // Only explicit forms match: "… on YouTube", "the video …", "search YouTube for …".
 // "play jazz" stays with the radio, and a question that merely mentions a video is
 // parsed as before. Off by default: the original parser has no such route.
@@ -21,6 +26,8 @@ const PATTERNS = [
   /^(?:play|watch|put on|show)\s+(?:me\s+)?(?:the|a|an|some)\s+(?:you\s?tube\s+)?videos?\s+(?:of|about|called|for|on)?\s*\S.*$/,
   /^(?:search|look on)\s+you\s?tube\s+for\s+\S.*$/,
 ];
+
+const PLAYBACK_WORDS = /^(?:(?:play|resume|unpause|pause)(?: (?:it|that|this|the video|the movie))?|keep (?:going|playing)|carry on|go on|play (?:it )?again)$/;
 
 export function videoRequestsEnabled(env = process.env) {
   return env[VIDEO_REQUEST_ENV] === 'true';
@@ -38,6 +45,6 @@ export function videoRequestAsQuestion(request, env = process.env) {
   if (!Array.isArray(request.rules) || !request.rules.includes('launch')) return null;
   const text = request.text.toLowerCase().replace(/[^\p{L}\p{N}' ]+/gu, ' ').replace(/\s+/g, ' ').trim()
     .replace(/^(?:hey |ok |okay )?jibo /, '').replace(/^(?:can|could|would|will) you /, '').replace(/^please /, '').replace(/ please$/, '');
-  if (!text || text.length > 200 || !PATTERNS.some((re) => re.test(text))) return null;
+  if (!text || text.length > 200 || !(PLAYBACK_WORDS.test(text) || PATTERNS.some((re) => re.test(text)))) return null;
   return { rules: ['launch'], intent: VIDEO_REQUEST_INTENT, entities: {} };
 }
