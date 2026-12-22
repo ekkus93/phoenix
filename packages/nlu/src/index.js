@@ -22,6 +22,7 @@ import { getCompiledFstRuntime } from './compiledFstRuntime.js';
 import { decideCommand, getDecisionClient } from './decisionLayer.js';
 import { mediaPlayRequest } from './mediaPlay.js';
 import { observeParserRoute } from './parserBoundary.js';
+import { questionShapeFallback } from './questionShapeFallback.js';
 
 /**
  * Parse an utterance into an NLUResult, mirroring the reference
@@ -172,7 +173,10 @@ export function start(port = Number(process.env.PORT) || DefaultPort.nlu) {
           { nlu: parsed.nlu, priority: parsed.priority },
           () => parserFallback(body.data),
         );
-        return message(ResponseType.NLU, nlu); // { type:'NLU', msgID, ts, data: NLUResult }
+        // Opt-in last resort (ETCO_parser_questionFallback): a global turn nothing
+        // recognised that is shaped like a yes/no question about the world.
+        const question = questionShapeFallback(body.data, nlu);
+        return message(ResponseType.NLU, question || nlu); // { type:'NLU', msgID, ts, data: NLUResult }
       }),
       // Reference StateRequestHandler: GET /state -> ServiceStateData. Phoenix's
       // grammar engine is in-process (no robust-parser subprocess) and Dialogflow
