@@ -35,6 +35,13 @@ test('explicit video requests become a general question', () => {
   }
 });
 
+test('bare playback words become a general question', () => {
+  for (const text of ['play', 'Play.', 'resume', 'pause', 'pause the video', 'play it', 'keep going', 'carry on', 'hey jibo play']) {
+    assert.deepEqual(videoRequestAsQuestion(ask(text), ON), QUESTION, text);
+  }
+  for (const text of ['play', 'pause']) assert.equal(videoRequestAsQuestion(ask(text), {}), null, text);
+});
+
 test('radio requests, ordinary questions and other commands are left alone', () => {
   for (const text of [
     'play jazz',
@@ -45,6 +52,10 @@ test('radio requests, ordinary questions and other commands are left alone', () 
     'watch out for the dog',
     'take a video',
     'stop the video',
+    'stop',
+    'continue',
+    'play a game',
+    'play jazz again',
     '',
   ]) {
     assert.equal(videoRequestAsQuestion(ask(text), ON), null, text);
