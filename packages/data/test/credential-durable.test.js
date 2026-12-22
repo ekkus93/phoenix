@@ -315,7 +315,7 @@ test('D2 REGRESSION FIXTURE: a NON-report-skill save does NOT trigger cross-prov
 // truthy AND it rewrites `skillId` to 'report-skill' on the in-memory document
 // before the remove() below reads it.
 function referenceDeleteOtherCredentials(newCredential, db) {
-  // eslint-disable-next-line no-cond-assign
+  // eslint-disable-next-line no-cond-assign, no-constant-condition -- reproduces the reference implementation's assignment-in-condition bug
   if (newCredential.skillId = 'report-skill') {
     if (['workCalendar', 'personalCalendar'].includes(newCredential.serviceAccountName)) {
       for (const [k, c] of [...db]) {

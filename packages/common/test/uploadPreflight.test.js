@@ -18,10 +18,12 @@ function options(headers) {
 
 test('SigV4 preflight inspects only headers and returns no caller identity', () => {
   const input = options(signed());
+  /* eslint-disable getter-return -- these getters must throw, never return */
   Object.defineProperties(input, {
     body: { get() { assert.fail('preflight must not inspect body'); } },
     bodyDigest: { get() { assert.fail('preflight must not inspect body digest'); } },
   });
+  /* eslint-enable getter-return */
   assert.equal(sigv4.preflightSigV4(input), undefined);
 });
 

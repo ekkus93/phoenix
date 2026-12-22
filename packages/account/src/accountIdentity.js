@@ -195,11 +195,6 @@ export const ACCOUNT_ERRORS = Object.freeze({
     message: 'Activation code not found',
     statusCode: 404,
   },
-  AUTHORIZED_UNDER_ADMIN: {
-    code: 'AUTHORIZED_UNDER_ADMIN',
-    message: 'Must be authorized under admin account',
-    statusCode: 401,
-  },
   PASSWORD_CODE_WRONG: {
     code: 'PASSWORD_CODE_WRONG',
     message: 'Password reset code is wrong',
