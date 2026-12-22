@@ -157,6 +157,7 @@ export async function run(argv, dependencies = {}) {
       args.push('--stdin', '--bytes', String(pack.bytes), '--sha256', pack.sha256);
     }
     return await remote(options, args, pack, dependencies, responseLimit);
+  // eslint-disable-next-line no-unsafe-finally -- close failures other than EBADF must surface
   } finally { if (pack) { try { closeSync(pack.fd); } catch (error) { if (error.code !== 'EBADF') throw error; } } }
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

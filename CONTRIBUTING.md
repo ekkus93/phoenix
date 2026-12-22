@@ -17,8 +17,12 @@ a pull request, passing CI or a merge does not authorize a release or robot acce
 ```sh
 npm ci --ignore-scripts
 node --test scripts/contributor-ci.test.mjs
+npm run lint
 npm run parity:check
 ```
+
+   `npm run lint` must report no errors (warnings are existing cleanup items; on
+   Node 20 it needs 20.19 or newer). Robot-side code is linted as ES2015 CommonJS.
 
 5. Run the affected tests as well and record the command, result and exact commit.
    For a complete local unit run, use `node --test --test-concurrency=1` to limit

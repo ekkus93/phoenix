@@ -452,6 +452,7 @@ export function robotFaceRoutes(store, { settingsProviders = null, loopUpdatedOu
     if (parserFailure) return void sendOobeParserError(res, parserFailure);
     const handler = ops[op.toLowerCase()];
     if (!handler) {
+      // eslint-disable-next-line no-constant-binary-expression -- TODO: the '(none)' fallback is unreachable; decide intended log value
       log.warn('unknown classic target', { target: `${prefix}.${op}` || '(none)' });
       return void sendAmzError(res, { code: 'UnknownOperationException', statusCode: 400 }, `unknown target ${prefix}.${op}`);
     }

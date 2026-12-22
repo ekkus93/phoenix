@@ -29,6 +29,7 @@ export function atomicInferenceWrite(file, state) {
     try { fsyncSync(dir); } finally { closeSync(dir); }
   } finally {
     if (fd !== undefined) closeSync(fd);
+    // eslint-disable-next-line no-unsafe-finally -- cleanup failures other than ENOENT must surface
     try { unlinkSync(temp); } catch (e) { if (e.code !== 'ENOENT') throw e; }
   }
 }
