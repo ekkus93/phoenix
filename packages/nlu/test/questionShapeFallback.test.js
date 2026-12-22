@@ -6,20 +6,48 @@ import {
   QUESTION_FALLBACK_ENV,
   QUESTION_FALLBACK_INTENT,
   questionFallbackEnabled,
+  questionFallbackMode,
   questionShapeFallback,
 } from '../src/questionShapeFallback.js';
 
 const GLOBAL_RULES = ['launch', 'globals/global_commands_launch', 'globals/gui_nav', 'globals/mim_repeat', 'globals/mim_thanks'];
 const NO_INTENT = { rules: [], intent: null, entities: null };
 const ON = { [QUESTION_FALLBACK_ENV]: 'true' };
+const ALL = { [QUESTION_FALLBACK_ENV]: 'all' };
 const ask = (text, extra = {}) => ({ text, rules: GLOBAL_RULES, ...extra });
 
-test('the question fallback is off unless the setting is exactly "true"', () => {
+test('the question fallback is off unless the setting is exactly "true" or "all"', () => {
   for (const env of [{}, { [QUESTION_FALLBACK_ENV]: '' }, { [QUESTION_FALLBACK_ENV]: 'false' }, { [QUESTION_FALLBACK_ENV]: '1' }]) {
     assert.equal(questionFallbackEnabled(env), false);
     assert.equal(questionShapeFallback(ask('has anyone solved the riemann hypothesis'), NO_INTENT, env), null);
   }
   assert.equal(questionFallbackEnabled(ON), true);
+  assert.equal(questionFallbackMode(ON), 'shape');
+  assert.equal(questionFallbackMode(ALL), 'all');
+  assert.equal(questionFallbackEnabled(ALL), true);
+  assert.equal(questionFallbackMode({ [QUESTION_FALLBACK_ENV]: 'ALL' }), null);
+});
+
+test('"all" routes any unrecognised global turn of three or more words', () => {
+  const question = { rules: ['launch'], intent: QUESTION_FALLBACK_INTENT, entities: {} };
+  for (const text of [
+    'name some famous actors from that movie',
+    'and the sequel as well',
+    'list the planets',
+    'Name your favorite color.',
+    'has anyone solved the riemann hypothesis',
+    'blah blah xyzzy',
+  ]) {
+    assert.deepEqual(questionShapeFallback(ask(text), NO_INTENT, ALL), question, text);
+  }
+  // Fragments, and everything the shape mode also refuses.
+  for (const text of ['', 'name', 'list them', 'uh   huh']) assert.equal(questionShapeFallback(ask(text), NO_INTENT, ALL), null, text);
+  const matched = { rules: ['launch'], intent: 'askForTime', entities: {} };
+  assert.equal(questionShapeFallback(ask('what time is it'), matched, ALL), null);
+  assert.equal(questionShapeFallback({ text: 'name some famous actors', rules: ['clock/alarm_timer_query_menu'] }, NO_INTENT, ALL), null);
+  assert.equal(questionShapeFallback(ask('name some famous actors', { external: { dialogflow: {} } }), NO_INTENT, ALL), null);
+  // The narrower mode is unchanged.
+  assert.equal(questionShapeFallback(ask('name some famous actors from that movie'), NO_INTENT, ON), null);
 });
 
 test('an unrecognised auxiliary-verb question becomes a general question', () => {
