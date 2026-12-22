@@ -12,6 +12,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Testing
 
 - Before calling a change done, run the full suite: `npm test` (= `test:unit` → `parity:check` → `parity:gate`). Report real results, including skips.
+- If the checkout has a `.env`, run tests with `PHOENIX_ENV_FILE=/dev/null` (e.g. `PHOENIX_ENV_FILE=/dev/null npm test`). Tests load `./.env`, and a real `CLASSIC_PUBLIC_URL` makes the upload-then-fetch tests in `packages/classic` fail with `ENOTFOUND`.
 - Single file: `node --test path/to/file.test.js`. Locally, `node --test --test-concurrency=1` avoids flaky parallel runs.
 - Tests need `ffmpeg` and Playwright Chromium (`npx playwright install --with-deps chromium`).
 - Tests must not leak temp files: `npm run test:tmp-leaks`.
