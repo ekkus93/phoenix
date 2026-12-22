@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, chmodSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { tmpdir } from 'node:os';
+import { devNull, tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { completion, renderProgress, replaceProgress, START, END } from './parity-progress.mjs';
 
@@ -32,7 +32,7 @@ test('real pre-commit hook uses staged tasks and preserves unstaged README and l
   const root = mkdtempSync(join(tmpdir(), 'phoenix-progress-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const run = (cmd, args) => {
-    const result = spawnSync(cmd, args, { cwd: root, encoding: 'utf8', env: { ...process.env, GIT_CONFIG_NOSYSTEM: '1' } });
+    const result = spawnSync(cmd, args, { cwd: root, encoding: 'utf8', env: { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: devNull } });
     assert.equal(result.status, 0, result.stderr || result.stdout);
     return result.stdout;
   };

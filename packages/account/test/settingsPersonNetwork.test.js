@@ -285,13 +285,16 @@ test('network Person follows the source strict string-zero redirect branch', asy
 
 test('network Person preserves the source wall-clock timeout across redirects', async () => {
   const previous = process.env.ETCO_server_http_timeout;
-  process.env.ETCO_server_http_timeout = '100';
+  // Each hop is under the deadline and their sum is over it. The 300 ms left
+  // after the first hop is the slack a loaded host has to deliver the second
+  // request (the earlier 100/70/50 ms values left 30 ms, which it missed).
+  process.env.ETCO_server_http_timeout = '1000';
   const peer = await listenPeer(async (request, index) => {
     if (index === 0) {
-      await delay(70);
+      await delay(700);
       return { status: 307, headers: { location: '/redirected' }, body: '' };
     }
-    await delay(50);
+    await delay(500);
     return { status: 200, contentType: 'application/json', body: JSON.stringify({ stored: true }) };
   });
   try {
@@ -387,7 +390,9 @@ test('network Person preserves the complete Boom timeout envelope for socket res
 
 test('network Person clears the redirect timer when final headers arrive before a slow body', async () => {
   const previous = process.env.ETCO_server_http_timeout;
-  process.env.ETCO_server_http_timeout = '50';
+  // Long enough for the redirect and final headers on a loaded host; the body
+  // delay exceeds it to prove the timer is cleared.
+  process.env.ETCO_server_http_timeout = '500';
   const requests = [];
   const server = http.createServer((req, res) => {
     let body = '';
@@ -402,7 +407,7 @@ test('network Person clears the redirect timer when final headers arrive before 
       }
       res.writeHead(200, { 'content-type': 'application/json', connection: 'close' });
       res.write('{"slow":');
-      await delay(120);
+      await delay(1000);
       res.end('true}');
     });
   });

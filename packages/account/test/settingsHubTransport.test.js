@@ -75,18 +75,20 @@ test('Hub follows source GET redirects with the original header and method', asy
 
 test('Hub timeout covers response headers but clears before a delayed body', async () => {
   const previous = process.env.ETCO_server_http_timeout;
-  process.env.ETCO_server_http_timeout = '20';
+  // The deadline must outlast a loaded host's loopback round trip (20 ms did
+  // not); each peer delay exceeds it to prove the corresponding half.
+  process.env.ETCO_server_http_timeout = '500';
   try {
     await withNetworkPeers(
       (_req, res) => json(res, 200, { robotFriendlyId: 'robot-timeout' }),
-      (_req, res) => setTimeout(() => json(res, 200, { skills: [] }), 70),
+      (_req, res) => setTimeout(() => json(res, 200, { skills: [] }), 1500).unref(),
       async (providers) => {
         const started = Date.now();
         await assert.rejects(
           providers.hub.getSkillConfigs(context('timeout')),
           (error) => error.isBoom === true && error.isServer === true && error.output.statusCode === 504,
         );
-        assert.ok(Date.now() - started < 200, 'header timeout is bounded');
+        assert.ok(Date.now() - started < 1400, 'header timeout fires before the peer answers');
       },
     );
 
@@ -95,7 +97,7 @@ test('Hub timeout covers response headers but clears before a delayed body', asy
       (_req, res) => {
         res.writeHead(200, { 'content-type': 'application/json', connection: 'close' });
         res.flushHeaders();
-        setTimeout(() => res.end('{"skills":[]}'), 70);
+        setTimeout(() => res.end('{"skills":[]}'), 1000);
       },
       async (providers) => {
         assert.deepEqual(await providers.hub.getSkillConfigs(context('body')), []);
