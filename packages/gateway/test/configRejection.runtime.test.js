@@ -22,7 +22,6 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
-import { setTimeout as delay } from 'node:timers/promises';
 import { loadRegistry } from '../src/registry.js';
 import { loadConfig } from '../src/config.js';
 import { createGateway } from '../src/index.js';
@@ -150,9 +149,13 @@ test('the gateway executable refuses to start under an invalid reference registr
   const dir = mkdtempSync(join(tmpdir(), 'phoenix-c03-boundary-'));
   const emptyEnvFile = join(dir, 'empty.env');
   writeFileSync(emptyEnvFile, '');
+  // Hold the port for the whole test. Probing for a free port and releasing it let
+  // a parallel test's server take that port and answer /healthcheck, which read as
+  // this gateway serving traffic. While the holder owns the port nothing else can
+  // listen on it, and a gateway that tried to would fail with EADDRINUSE.
+  const holder = createServer((socket) => socket.destroy());
   const port = await new Promise((resolve) => {
-    const probe = createServer();
-    probe.listen(0, '127.0.0.1', () => { const { port: p } = probe.address(); probe.close(() => resolve(p)); });
+    holder.listen(0, '127.0.0.1', () => resolve(holder.address().port));
   });
   const child = spawn(process.execPath, ['packages/gateway/src/index.js'], {
     cwd: REPO_ROOT,
@@ -165,6 +168,7 @@ test('the gateway executable refuses to start under an invalid reference registr
       NET_settings: '127.0.0.1:9',
       ETCO_hub_disableAuth: 'true',
       ETCO_server_port: String(port),
+      PHOENIX_BIND_HOST: '127.0.0.1',
       ETCO_hub_skillsConfig: 'does-not-exist.json',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -174,21 +178,21 @@ test('the gateway executable refuses to start under an invalid reference registr
   child.stdout.on('data', (chunk) => { stdout += chunk; });
   child.stderr.on('data', (chunk) => { stderr += chunk; });
   try {
-    let listened = false;
-    for (let i = 0; i < 20 && !listened; i += 1) {
-      await delay(100);
-      try { listened = (await fetch(`http://127.0.0.1:${port}/healthcheck`)).ok; } catch { /* not up */ }
-    }
     const exitCode = await new Promise((resolve) => {
       const timer = setTimeout(() => { child.kill('SIGKILL'); resolve('still running'); }, 12000);
       child.on('exit', (code) => { clearTimeout(timer); resolve(code); });
     });
-    assert.equal(listened, false, `gateway served traffic despite an invalid registry: ${stdout}`);
+    assert.doesNotMatch(stderr, /EADDRINUSE/, `gateway tried to listen despite an invalid registry: ${stdout}`);
+    assert.equal(stdout.includes('"msg":"listening"'), false, 'the gateway never reaches listen()');
     assert.equal(exitCode, 1);
     assert.equal(stdout.includes('Starting hub with config'), false, 'the source logs the setup record only after a successful config load');
     assert.match(stderr, /ENOENT/);
     assert.match(stderr, /does-not-exist\.json/);
-  } finally { child.kill('SIGKILL'); rmSync(dir, { recursive: true, force: true }); }
+  } finally {
+    child.kill('SIGKILL');
+    await new Promise((resolve) => holder.close(resolve));
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('required reference environment variables are rejected by name', () => {

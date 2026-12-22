@@ -85,15 +85,17 @@ test('RobotReadClient follows the source BaseClient request and smart JSON bound
 
 test('RobotReadClient applies the source header deadline and clears it before body reading', async () => {
   const oldTimeout = process.env.ETCO_server_http_timeout;
-  process.env.ETCO_server_http_timeout = '25';
+  // The deadline has to outlast a loaded host's loopback round trip (25 ms did
+  // not), and both peer delays have to exceed the deadline to prove each half.
+  process.env.ETCO_server_http_timeout = '500';
   let mode = 'slow-headers';
   const peer = http.createServer((req, res) => {
     if (mode === 'slow-headers') {
-      return setTimeout(() => res.end(JSON.stringify({ payload: { suspended: false } })), 80);
+      return setTimeout(() => res.end(JSON.stringify({ payload: { suspended: false } })), 1500).unref();
     }
     res.setHeader('content-type', 'application/json');
     res.write('{"payload":{"suspended":false}}');
-    return setTimeout(() => res.end(), 80);
+    return setTimeout(() => res.end(), 1000);
   });
   await listen(peer);
   try {
@@ -137,7 +139,8 @@ test('RobotReadClient enforces the source three-redirect default and preserves P
 
 test('RobotReadClient keeps one header deadline across redirects', async () => {
   const oldTimeout = process.env.ETCO_server_http_timeout;
-  process.env.ETCO_server_http_timeout = '35';
+  // Long enough for the redirect hop on a loaded host; the final peer delay exceeds it.
+  process.env.ETCO_server_http_timeout = '500';
   const requests = [];
   const peer = http.createServer(async (req, res) => {
     const body = await bodyOf(req);
@@ -146,7 +149,7 @@ test('RobotReadClient keeps one header deadline across redirects', async () => {
       res.writeHead(302, { location: '/slow-final' });
       return res.end();
     }
-    return setTimeout(() => res.end(JSON.stringify({ payload: { suspended: false } })), 80);
+    return setTimeout(() => res.end(JSON.stringify({ payload: { suspended: false } })), 1500).unref();
   });
   await listen(peer);
   try {

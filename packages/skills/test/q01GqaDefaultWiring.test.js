@@ -330,7 +330,9 @@ test('default GQA provider outage returns source no-answer instead of the LLM pl
     skillId: null,
     gqaDefaultProfile: 'multi-provider',
     gqaEnvironment: profileEnvironment(peers),
-    gqaConfig: { random: () => 0, timeouts: [20, 20] },
+    // The fixture peers fail immediately, so these deadlines are never reached;
+    // they only have to outlast a loaded test host (20 ms did not).
+    gqaConfig: { random: () => 0, timeouts: [5000, 5000] },
   });
   try {
     const result = await post(service, '/v1/main', GQA_REQUEST);

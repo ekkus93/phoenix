@@ -12,7 +12,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, statSync, copyFileSync, chmodSync,
-  symlinkSync, rmSync, existsSync,
+  symlinkSync, rmSync, unlinkSync, existsSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
@@ -116,7 +116,9 @@ test('release activation opens the window only around its restart and closes it 
     PHOENIX_RESTART_WINDOW_DIR: window, PHOENIX_HEALTHCHECK_ATTEMPTS: '1', PHOENIX_HEALTHCHECK_URLS: 'http://fixture.invalid/healthcheck',
     FIXTURE_CALLS: calls, FIXTURE_WINDOW: window };
   const activate = (curlExit) => {
-    rmSync(current, { force: true }); symlinkSync(previous, current);
+    // unlinkSync, not rmSync: Node 24 rejects a symlink to a directory with ERR_FS_EISDIR.
+    try { unlinkSync(current); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+    symlinkSync(previous, current);
     writeFileSync(calls, '');
     const directory = join(runtime, 'deployment'); mkdirSync(directory, { recursive: true });
     const now = Date.now();

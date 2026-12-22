@@ -24,7 +24,8 @@ function runChecker(file) {
 test('the checker gives tests a 0700 TMPDIR even under umask 002', () => {
   const run = runChecker(fixture('tmpdir-mode.probe.mjs'));
   assert.equal(run.status, 0, run.stdout + run.stderr);
-  assert.match(run.stdout, /^# pass 1$/m);
+  // TAP (`# pass 1`, Node <= 22) or spec (`ℹ pass 1`, Node >= 23) summary line.
+  assert.match(run.stdout, /^(?:#|ℹ) pass 1$/m);
   assert.match(run.stdout, /No temporary files were left behind/);
 });
 
