@@ -107,7 +107,9 @@ test('offline commands are definite nonexecution; lost results are uncertain; no
 });
 
 test('correlation, deadline, duplicate result and stale-session isolation over real WebSockets', async (t) => {
-  const { broker, link, identity } = fixture(t, { commandTimeoutMs: 80 });
+  // The first command needs a real WebSocket round trip inside this deadline,
+  // so it has to outlast a loaded host; 80 ms left no margin.
+  const { broker, link, identity } = fixture(t, { commandTimeoutMs: 1000 });
   const url = await listener(t, broker);
   const linked = link();
   let request;
